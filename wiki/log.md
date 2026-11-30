@@ -29,3 +29,7 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 
 ## 2026-11-30 - write - Cloudflare Access set up; the app is invite only
 - Access application, One-time PIN login and the two Access settings done through the Cloudflare MCP; checked from outside; `handoff.md` and [[deploy]] updated
+
+## 2026-11-30 - write - keys set as Pages secrets, app redeployed
+
+## 2026-12-01 - write - phone full screen: Android full screen on Watch, black browser bars while playing, home-screen manifest and icons under /assets/

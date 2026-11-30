@@ -4,6 +4,7 @@ import { FiUpload, FiPlay, FiLink, FiTrash2, FiX, FiLock } from 'react-icons/fi'
 import { Wrapped } from './player/Wrapped';
 import { Cinematic } from './player/Cinematic';
 import { Picker, type Cut } from './player/Picker';
+import { darkBars, enterImmersive, exitImmersive } from './player/immersive';
 import type { Source, YearData } from './player/source';
 import type { WrappedReport } from './engine/wrapped';
 import { UNLOCK_DAY, wrappedUnlocked } from './engine/unlock';
@@ -34,6 +35,7 @@ function makeSource(get: (year: number) => Promise<{ report: unknown; media: unk
 }
 
 function Player({ year, source, cut, setCut, onYear, onClose }: { year: number; source: Source; cut: Cut | null; setCut: (c: Cut) => void; onYear: (y: number) => void; onClose: () => void }) {
+  useEffect(() => { darkBars(true); return () => darkBars(false); }, []);
   return (
     <AnimatePresence>
       {cut === null && <Picker key="picker" year={year} onPick={setCut} onClose={onClose} />}
@@ -145,7 +147,7 @@ function Home() {
                   {!open && <span className="inline-flex items-center gap-1 text-xs text-white/50"><FiLock /> Opens Dec {UNLOCK_DAY}</span>}
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button className={`${btn} bg-[#ffe14d] text-[#120a1c] hover:bg-white`} disabled={!open} onClick={() => { setCut(null); setWatching(year); }}><FiPlay /> Watch</button>
+                  <button className={`${btn} bg-[#ffe14d] text-[#120a1c] hover:bg-white`} disabled={!open} onClick={() => { enterImmersive(); setCut(null); setWatching(year); }}><FiPlay /> Watch</button>
                   <button className={`${btn} border border-white/20 hover:bg-white/10`} disabled={!open} onClick={() => share(year).catch((e) => setError(e.message))}><FiLink /> {link ? 'New link' : 'Share'}</button>
                   {link && <button className={`${btn} border border-white/20 hover:bg-white/10`} onClick={() => api.unshare(link.token).then(refresh)}><FiX /> Stop sharing</button>}
                   <button className={`${btn} text-white/60 hover:text-[#ff3d8b]`} aria-label={`Delete ${year}`}
@@ -203,7 +205,7 @@ function Home() {
 
       {watching !== null && (
         <Player year={watching} source={source} cut={cut} setCut={setCut}
-          onYear={(y) => { if (wrappedUnlocked(y)) setWatching(y); }} onClose={() => { setWatching(null); setCut(null); }} />
+          onYear={(y) => { if (wrappedUnlocked(y)) setWatching(y); }} onClose={() => { exitImmersive(); setWatching(null); setCut(null); }} />
       )}
     </main>
   );
@@ -224,11 +226,11 @@ function Shared({ token }: { token: string }) {
         {error ? <p className="mt-4 text-white/70">{error}</p> : (
           <>
             <p className="mt-4 text-white/70">{year ? `Someone shared their ${year} in music with you.` : 'Loading…'}</p>
-            {year && <button className={`${btn} mt-6 bg-[#ffe14d] text-[#120a1c]`} onClick={() => { setCut(null); setOpen(true); }}><FiPlay /> Watch</button>}
+            {year && <button className={`${btn} mt-6 bg-[#ffe14d] text-[#120a1c]`} onClick={() => { enterImmersive(); setCut(null); setOpen(true); }}><FiPlay /> Watch</button>}
           </>
         )}
       </div>
-      {open && year && source && <Player year={year} source={source} cut={cut} setCut={setCut} onYear={() => {}} onClose={() => setOpen(false)} />}
+      {open && year && source && <Player year={year} source={source} cut={cut} setCut={setCut} onYear={() => {}} onClose={() => { exitImmersive(); setOpen(false); }} />}
     </main>
   );
 }
