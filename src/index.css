@@ -15,3 +15,32 @@
 
 :root { color-scheme: dark; }
 body { margin: 0; background: #0d0a14; color: #f4ede1; font-family: var(--font-sans); }
+
+/* Landing: the hero is split between the comic page and the film. */
+.hero { background: #000; }
+.hero-comic {
+  background-color: #6b2bd9;
+  background-image: radial-gradient(#120a1c 1.6px, transparent 1.9px);
+  background-size: 16px 16px;
+  clip-path: polygon(0 0, 64% 0, 36% 100%, 0 100%);
+  animation: drift 18s linear infinite;
+}
+.hero-film {
+  background: radial-gradient(ellipse at 78% 55%, #4a3216 0%, #120d08 45%, #000 75%);
+  clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%);
+}
+.hero-film::before, .hero-film::after { content: ''; position: absolute; left: 0; right: 0; height: 7%; background: #000; }
+.hero-film::before { top: 0; } .hero-film::after { bottom: 0; }
+.sprockets { background: repeating-linear-gradient(to bottom, transparent 0 10px, #2a2016 10px 24px); opacity: 0.8; }
+.masthead { text-shadow: 0.04em 0.04em 0 #ff3d8b, -0.025em -0.025em 0 #2fd3ff; }
+.halftone { background-image: radial-gradient(#120a1c 1.4px, transparent 1.7px); background-size: 12px 12px; }
+.drop-on { border-color: #ffe14d !important; background: rgba(255, 225, 77, 0.08) !important; }
+.progress-stripes { background: repeating-linear-gradient(-45deg, #ffe14d 0 12px, #ffb800 12px 24px); background-size: 34px 34px; animation: stripes 0.8s linear infinite; }
+@keyframes drift { to { background-position: 160px 160px; } }
+@keyframes stripes { to { background-position: 34px 0; } }
+@media (max-width: 640px) {
+  .hero-comic { clip-path: polygon(0 0, 100% 0, 100% 42%, 0 62%); }
+  .hero-film { clip-path: polygon(0 62%, 100% 42%, 100% 100%, 0 100%); }
+  .sprockets { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-comic, .progress-stripes { animation: none; } }

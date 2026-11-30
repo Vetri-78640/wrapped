@@ -35,3 +35,5 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 ## 2026-12-01 - write - phone full screen: Android full screen on Watch, black browser bars while playing, home-screen manifest and icons under /assets/
 
 ## 2026-12-01 - decide - the current year opens on December 1 for friends (vetri.tech stays on December 22)
+
+## 2026-12-01 - write - new landing: split comic and film hero, comic-cover year cards, three upload steps with service tabs
