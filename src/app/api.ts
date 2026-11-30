@@ -17,7 +17,8 @@ export const api = {
   save: (y: number, body: unknown) => call<{ saved: boolean }>(`/api/years/${y}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteYear: (y: number) => call(`/api/years/${y}`, { method: 'DELETE' }),
   deleteAll: () => call('/api/years', { method: 'DELETE' }),
-  lookup: (items: unknown[]) => call<{ results: Record<string, unknown>; pending: number }>('/api/lookup', { method: 'POST', body: JSON.stringify({ items }) }),
+  lookup: (items: unknown[], opts: { store?: unknown[]; cacheOnly?: boolean } = {}) =>
+    call<{ results: Record<string, unknown>; pending: number }>('/api/lookup', { method: 'POST', body: JSON.stringify({ items, ...opts }) }),
   eras: (report: unknown) => call<{ months: [number, { era: string }][] }>('/api/eras', { method: 'POST', body: JSON.stringify(report) }),
   share: (year: number) => call<{ token: string }>('/api/share', { method: 'POST', body: JSON.stringify({ year }) }),
   unshare: (token: string) => call(`/api/share?token=${encodeURIComponent(token)}`, { method: 'DELETE' }),

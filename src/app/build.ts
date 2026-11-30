@@ -5,6 +5,7 @@
 import { cleanPlay, metaKey, planReconcile, songKey, type Play } from '../engine/normalize';
 import { buildWrapped, cinematicSongs, featuredTracks, languageCandidates, yearArtists, type ArtistMeta, type ArtistPop, type TrackMeta, type WrappedReport, type YtVideo } from '../engine/wrapped';
 import { api } from './api';
+import { itunesTracks, itunesVideos } from './itunes';
 import type { RawPlay } from './parse';
 
 export interface Media { videos: Record<string, string>; yt: Record<string, YtVideo>; deezer: Record<string, number> }
@@ -82,17 +83,49 @@ const pick = <T>(m: Map<string, unknown>, kind: string) => {
   return r;
 };
 
+type Song = { title: string; artist: string };
+
+/**
+ * Clips (kind 'track') or music videos (kind 'video'): the shared cache first,
+ * then iTunes from this browser, and the answers stored for everyone. Songs
+ * iTunes has no clip for are then asked of Deezer through the server.
+ */
+async function resolveMedia(kind: 'track' | 'video', songs: Song[], step: string, onProgress: (p: Progress) => void): Promise<Map<string, unknown>> {
+  const out = new Map<string, unknown>();
+  const uniq = [...new Map(songs.map((s) => [metaKey(s.title, s.artist), s])).values()];
+  for (let i = 0; i < uniq.length; i += 300) {
+    const { results } = await api.lookup(uniq.slice(i, i + 300).map((s) => ({ kind, ...s })), { cacheOnly: true });
+    for (const [k, v] of Object.entries(results)) out.set(k.slice(kind.length + 1), v);
+  }
+  const todo = uniq.filter((s) => !out.has(metaKey(s.title, s.artist)));
+  const total = uniq.length, cached = total - todo.length;
+  onProgress({ step, done: cached, total });
+  const found = kind === 'track'
+    ? await itunesTracks(todo, (n) => onProgress({ step, done: cached + n, total }))
+    : await itunesVideos(todo, (n) => onProgress({ step, done: cached + n, total }));
+  // A music video iTunes lacks is a final answer; a clip it lacks may be on Deezer.
+  const store = todo.flatMap((s, i) => (found[i] === undefined || (kind === 'track' && found[i] === null) ? [] : [{ kind, ...s, data: found[i] }]));
+  for (let i = 0; i < store.length; i += 300) await api.lookup([], { store: store.slice(i, i + 300) });
+  todo.forEach((s, i) => { if (found[i] !== undefined && found[i] !== null) out.set(metaKey(s.title, s.artist), found[i]); });
+  if (kind === 'track') {
+    const deezer = todo.filter((_, i) => found[i] === null);
+    const more = await lookupAll(deezer.map((s) => ({ kind: 'track', ...s })), step, onProgress);
+    for (const [k, v] of more) out.set(k.slice('track|'.length), v);
+  }
+  return out;
+}
+
 export async function buildYear(all: Play[], year: number, onProgress: (p: Progress) => void): Promise<{ report: WrappedReport; media: Media }> {
   const tz = new Date().getTimezoneOffset();
   const featured = featuredTracks(all, year, tz);
   const leads = yearArtists(all, year, tz);
+  const clips = await resolveMedia('track', featured, 'Finding song clips', onProgress);
   const first = await lookupAll([
-    ...featured.map((t) => ({ kind: 'track', ...t })),
     ...leads.slice(0, 300).map((name) => ({ kind: 'pop', name })),
     // MusicBrainz allows one request a second, so origins cover the top artists only.
     ...leads.slice(0, 60).map((name) => ({ kind: 'artist', name })),
-  ], 'Finding song clips and artists', onProgress);
-  const tracks = pick<TrackMeta>(first, 'track');
+  ], 'Finding where your artists are from', onProgress);
+  const tracks = clips as Map<string, TrackMeta | null>;
   const artists = pick<ArtistMeta>(first, 'artist');
   const pop = new Map([...pick<ArtistPop>(first, 'pop')].filter((e): e is [string, ArtistPop] => !!e[1]));
 
@@ -105,13 +138,12 @@ export async function buildYear(all: Play[], year: number, onProgress: (p: Progr
   const draft = buildWrapped(all, year, tz, artists, tracks, pop);
   if (!draft) throw new Error(`No plays in ${year}.`);
   const songs = cinematicSongs(draft);
-  const second = await lookupAll([
-    ...languageCandidates(all, year, tz, pop, artists, 150).map((s) => ({ kind: 'lang', ...s })),
-    ...songs.map((s) => ({ kind: 'video', ...s })),
-  ], 'Working out languages and music videos', onProgress);
+  const second = await lookupAll(
+    languageCandidates(all, year, tz, pop, artists, 150).map((s) => ({ kind: 'lang', ...s })),
+    'Working out languages', onProgress);
   const videos: Record<string, string> = {};
-  for (const [k, v] of pick<string>(second, 'video')) if (v) videos[k] = v;
-  const third = await lookupAll(songs.filter((s) => !videos[metaKey(s.title, s.artist)]).map((s) => ({ kind: 'yt', ...s })), 'Working out languages and music videos', onProgress);
+  for (const [k, v] of await resolveMedia('video', songs, 'Finding music videos', onProgress)) if (typeof v === 'string') videos[k] = v;
+  const third = await lookupAll(songs.filter((s) => !videos[metaKey(s.title, s.artist)]).map((s) => ({ kind: 'yt', ...s })), 'Finding music videos', onProgress);
   const yt: Record<string, YtVideo> = {};
   for (const [k, v] of pick<YtVideo>(third, 'yt')) if (v) yt[k.replace(/^youtube ␟ /, '')] = v;
   const songLang = new Map([...pick<string>(second, 'lang')].filter((e): e is [string, string] => !!e[1]));

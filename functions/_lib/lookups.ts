@@ -3,6 +3,7 @@
 // vetri.tech; caching lives in cache.ts and keys come from the environment.
 
 import { flat, metaKey } from '../../src/engine/normalize';
+import { VERSION, credited, near, sameVersion } from '../../src/engine/match';
 import type { ArtistMeta, ArtistPop, TrackMeta, YtVideo } from '../../src/engine/types';
 
 export { metaKey };
@@ -57,50 +58,19 @@ export async function lookupArtist(name: string): Promise<ArtistMeta | null> {
   return { country, city: hit['begin-area']?.name ?? null, tags };
 }
 
-const near = (a: string, b: string) => {
-  const x = flat(a.replace(/\s*[([].*$/, '')), y = flat(b.replace(/\s*[([].*$/, ''));
-  return x === y || x.includes(y) || y.includes(x);
-};
-
-// Other recordings of a song: a match only when the play itself was one.
-const VERSION = /\b(sped up|speed up|slowed|reverb|remix|instrumental|karaoke|cover|nightcore|acapella|a cappella|8d|live|acoustic|piano version|originally performed)\b/i;
-const sameVersion = (ours: string, theirs: string) => VERSION.test(ours) || !VERSION.test(theirs);
-
-function credited(artist: string) {
-  const credits = artist.split(/\s*(?:,|&|feat\.|ft\.)\s*/i).filter(Boolean);
-  return { lead: credits[0], byArtist: (name: string) => credits.some((c) => near(name, c) || flat(name).includes(flat(c))) };
-}
-
 /**
- * Clip and release year for one song. iTunes first; when iTunes has no
- * matching recording, Deezer's track id is kept, since Deezer clip links
- * expire and must be fetched fresh when shown (see freshDeezerPreview).
+ * A song on Deezer, for when iTunes (asked from the browser, since iTunes
+ * refuses Cloudflare's servers) has no match. Deezer's clip links expire, so
+ * the track id is kept and the clip fetched fresh when shown.
+ * `undefined` means Deezer gave no answer to judge by: try again later.
  */
-/** `undefined` means unknown: Deezer gave no answer to judge by, so try again later. */
-export async function lookupTrack(title: string, artist: string): Promise<TrackMeta | null | undefined> {
+export async function lookupDeezerTrack(title: string, artist: string): Promise<TrackMeta | null | undefined> {
   const { lead, byArtist } = credited(artist);
-
-  const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${lead} ${title}`)}&entity=song&limit=25`, { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) throw new Error(`iTunes ${res.status}`);
-  const { results = [] } = await res.json<any>();
-  const ok = (results as { trackName: string; artistName: string; previewUrl?: string; releaseDate?: string; artworkUrl100?: string }[])
-    .filter((r) => near(r.trackName, title) && byArtist(r.artistName) && sameVersion(title, r.trackName));
-  const hit = ok.find((r) => flat(r.trackName) === flat(title)) ?? ok[0];
-  if (hit) {
-    return {
-      preview: hit.previewUrl ?? null,
-      year: hit.releaseDate ? new Date(hit.releaseDate).getUTCFullYear() : null,
-      art: hit.artworkUrl100?.replace('100x100bb', '1000x1000bb') ?? null,
-    };
-  }
-
   const dz = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(`artist:"${lead}" track:"${title.replace(/\s*[([].*$/, '')}"`)}&limit=15`, { signal: AbortSignal.timeout(6000) })
     .then((r) => (r.ok ? r.json<any>() : { data: [] })).catch(() => ({ data: [] }));
   const list = (dz.data ?? []) as { id: number; title: string; artist: { name: string }; album?: { cover_xl?: string } }[];
   const d = list.find((x) => near(x.title, title) && byArtist(x.artist.name) && sameVersion(title, x.title));
   if (d) return { preview: null, year: null, art: d.album?.cover_xl ?? null, deezer: d.id };
-  // An empty answer can mean Deezer is unreachable from here (it is from some
-  // regions), so only a real list with no match counts as a miss.
   return list.length ? null : undefined;
 }
 
@@ -114,18 +84,6 @@ export async function freshDeezerPreview(id: number): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-/** The song's official music video preview on iTunes, matched like a song clip. */
-export async function lookupVideo(title: string, artist: string): Promise<string | null> {
-  const { lead, byArtist } = credited(artist);
-  const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${lead} ${title}`)}&entity=musicVideo&limit=15`,
-    { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) throw new Error(`iTunes ${res.status}`);
-  const { results = [] } = await res.json<any>();
-  const hit = (results as { trackName: string; artistName: string; previewUrl?: string }[])
-    .find((r) => r.previewUrl && near(r.trackName, title) && byArtist(r.artistName) && sameVersion(title, r.trackName));
-  return hit?.previewUrl ?? null;
 }
 
 export async function lookupListeners(name: string, key: string | undefined): Promise<ArtistPop | null> {

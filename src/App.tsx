@@ -67,13 +67,14 @@ function Home() {
   const years = useMemo(() => (saved ?? []).map((s) => s.year), [saved]);
   const source = useMemo(() => makeSource((y) => api.year(y), years), [years]);
 
-  const upload = async (files: File[]) => {
-    if (!files.length) return;
+  // With no files, the saved plays are rebuilt (new lookups, same history).
+  const upload = async (files: File[], rebuild = false) => {
+    if (!files.length && !rebuild) return;
     setError(null); setNote(null);
     try {
-      setProgress({ step: 'Reading your files', done: 0, total: 1 });
-      const fresh: RawPlay[] = await readFiles(files, (s) => setProgress({ step: s, done: 0, total: 1 }));
-      if (!fresh.length) throw new Error('No plays found in those files. Check the export steps below.');
+      setProgress({ step: rebuild ? 'Reading your saved plays' : 'Reading your files', done: 0, total: 1 });
+      const fresh: RawPlay[] = rebuild ? [] : await readFiles(files, (s) => setProgress({ step: s, done: 0, total: 1 }));
+      if (!rebuild && !fresh.length) throw new Error('No plays found in those files. Check the export steps below.');
       // Earlier uploads are merged in, so a later export only adds to the years.
       const earlier: RawPlay[] = [];
       for (const y of years) {
@@ -189,6 +190,10 @@ function Home() {
 
       {!!saved?.length && (
         <section className="mt-12 border-t border-white/10 pt-6">
+          <button className={`${btn} mr-3 border border-white/20 hover:bg-white/10`} disabled={!!progress}
+            onClick={() => upload([], true)}>
+            Rebuild my years
+          </button>
           <button className={`${btn} text-[#ff3d8b] border border-[#ff3d8b]/40 hover:bg-[#ff3d8b]/10`}
             onClick={() => { if (confirm('Delete everything: all your years, your plays and every share link? This cannot be undone.')) api.deleteAll().then(() => { setNote('Everything of yours was deleted.'); refresh(); }); }}>
             <FiTrash2 /> Delete all my data

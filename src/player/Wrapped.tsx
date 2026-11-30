@@ -1080,10 +1080,14 @@ function buildPages(r: WrappedReport): Page[] {
 
   const ins2 = r.insights;
   if (ins2.wakeUp || ins2.goodnight) {
-    const halves = [
-      ins2.wakeUp && { s: ins2.wakeUp, label: 'Your days kept beginning with', count: `${ins2.wakeUp.days} mornings`, t: THEME.yellow },
-      ins2.goodnight && { s: ins2.goodnight, label: 'and your nights kept ending with', count: `${ins2.goodnight.nights} nights`, t: THEME.ink },
-    ].filter(Boolean) as { s: WSong; label: string; count: string; t: Theme }[];
+    // One song that both opened the days and closed the nights is said once.
+    const same = ins2.wakeUp && ins2.goodnight && ins2.wakeUp.title === ins2.goodnight.title && ins2.wakeUp.artist === ins2.goodnight.artist;
+    const halves = (same
+      ? [{ s: ins2.wakeUp!, label: 'Your days began and your nights ended with', count: `${ins2.wakeUp!.days} mornings and ${ins2.goodnight!.nights} nights`, t: THEME.yellow }]
+      : [
+        ins2.wakeUp && { s: ins2.wakeUp, label: 'Your days kept beginning with', count: `${ins2.wakeUp.days} mornings`, t: THEME.yellow },
+        ins2.goodnight && { s: ins2.goodnight, label: 'and your nights kept ending with', count: `${ins2.goodnight.nights} nights`, t: THEME.ink },
+      ].filter(Boolean)) as { s: WSong; label: string; count: string; t: Theme }[];
     add({
       id: 'bookends', theme: halves[0].t, audio: J.exact(halves[0].s).preview,
       render: () => (
