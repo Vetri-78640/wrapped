@@ -30,3 +30,12 @@ __pycache__/
 .venv/
 .DS_Store
 .obsidian/workspace*.json
+
+# build and local tools
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+
+# custom font: license unverified, kept out of the public repo; deploys from a local copy
+public/fonts/prowler.ttf

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Prowler';
+  src: url('/fonts/prowler.ttf') format('truetype');
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-prowler: 'Prowler', 'Anton', sans-serif;
+  --font-anton: 'Anton', sans-serif;
+  --font-cormorant: 'Cormorant Garamond', Georgia, serif;
+}
+
+:root { color-scheme: dark; }
+body { margin: 0; background: #0d0a14; color: #f4ede1; font-family: var(--font-sans); }

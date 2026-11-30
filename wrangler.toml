@@ -1,0 +1,10 @@
+name = "wrapped"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"
+
+# Create the real database with `npx wrangler d1 create wrapped` and put its
+# id here; local development uses a local copy whatever the id says.
+[[d1_databases]]
+binding = "DB"
+database_name = "wrapped"
+database_id = "00000000-0000-0000-0000-000000000000"

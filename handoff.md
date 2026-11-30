@@ -10,7 +10,10 @@ An invite-only Wrapped for the owner's friends, who asked for it after seeing th
 
 ## current state
 
-- Repo created and pushed (`github.com/Vetri-78640/wrapped`, public) with this wiki. No app code yet. [Certain]
+- The app is built and works locally end to end (2026-11-30): uploading the owner's Spotify 2024 file built the year in 3 minutes (222 songs, 189 with clips, 8 Apple music videos; top song and personality match the portfolio's 2024), and both cuts play with sound. [Certain]
+- Not deployed yet: needs the owner's Cloudflare login and dedicated keys ([[deploy]]). Without keys, YouTube videos, era names, song languages and listener counts are skipped quietly. [Certain]
+- Code: `src/engine/` (the Wrapped math, carried over unchanged), `src/player/` (both cuts), `src/app/` (file readers, build pipeline, API client), `functions/` (Cloudflare Pages Functions: login check, lookups, years, sharing), `schema.sql` (D1). [Certain]
+- Security checked locally: a request not signed in, or one that fakes the email header, gets 401; share tokens are 128 random bits and return only the finished year; every query is scoped to the verified email. [Certain]
 - The design below was agreed in conversation on 2026-11-29 and 2026-11-30 while working on vetri.tech. [User-reported]
 
 ### design
@@ -25,12 +28,14 @@ An invite-only Wrapped for the owner's friends, who asked for it after seeing th
 
 ## next steps
 
-1. Confirm Cloudflare's current free limits (Access seats, D1 storage and reads, Workers CPU, KV) and write a decision record.
-2. Get one real Apple Music export from the owner or a friend and record its columns in `raw/` and `wiki/sources.md`.
-3. Create the dedicated service accounts and keys (Google Cloud project for YouTube, Groq, Last.fm), each restricted, stored only as Cloudflare secrets.
-4. Decide what to carry over from vetri.tech and how (copy or a shared package), then plan the first build.
+1. Owner: run `npx wrangler login` here, then follow [[deploy]] (database, Pages project, secrets, Access).
+2. Owner: create the dedicated keys (Google Cloud project with YouTube Data API v3, Groq, Last.fm).
+3. Test an Apple Music export on the deployed app: the reader follows the columns used by github.com/mariolopjr/apple-csv-to-lastfm (Song Name, Artist Name, Event Start Timestamp, Play Duration Milliseconds, End Reason Type) but has not seen a real file. [Likely]
+4. Confirm the Prowler font's license before adding it to the public repo; until then it is gitignored and deployed from a local copy.
 
 ## open questions
+
+- Cloudflare free limits checked 2026-11-30: Workers 100,000 requests a day and 10 ms CPU per request, 50 outside requests per call; D1 5 million rows read a day, enforced from 2026-09-01. The 50-seat free Access tier was not confirmed from Cloudflare's pages. [Likely]
 
 - Keep the repo public, or make it private like the portfolio?
 - Should a friend's raw plays be kept at all, or only the finished Wrapped (less to protect, but every new year needs a full upload)?

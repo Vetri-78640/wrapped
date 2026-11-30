@@ -24,3 +24,5 @@ Catalog of every wiki page, one line each: `[[page]] - what it holds`. Read [[co
 
 - [[howto/README|howto]] - what a how-to page is for
 - [[lint-the-wiki]] - run the lint check and fix what it reports
+- [[deploy]] - put the app on Cloudflare Pages behind Access, with D1 and its keys
+- [[run-locally]] - the full app on this machine, signed in as a test friend

@@ -20,3 +20,6 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 
 ## 2026-11-30 - write - project set up from the wiki template
 - context and handoff filled with the agreed design for the friends' Wrapped
+
+## 2026-11-30 - write - first build of the app, tested locally
+- engine and both cuts carried over from vetri.tech; file readers for Spotify, Apple Music and YouTube; Cloudflare Pages Functions with Access verification; D1 schema; [[deploy]] and [[run-locally]] how-tos
