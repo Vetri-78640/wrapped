@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in the app is wrong or broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Upload, Comic, Film, Share link, Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15, Safari
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+  - type: markdown
+    attributes:
+      value: Do not paste your export files or your email here; this repository is public.

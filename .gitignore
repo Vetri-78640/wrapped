@@ -1,41 +1,25 @@
-# data, models and predictions never go in the wiki
-*.npy
-*.npz
-*.pt
-*.pth
-*.ckpt
-*.safetensors
-*.onnx
-*.h5
-*.hdf5
-*.parquet
-*.feather
-*.pkl
-*.joblib
-data/
-datasets/
-checkpoints/
-
-# secrets
-.env
-.env.*
-*.pem
-*.key
-kaggle.json
-.netrc
-
-# local tools and editors
-__pycache__/
-*.pyc
-.venv/
-.DS_Store
-.obsidian/workspace*.json
-
 # build and local tools
 node_modules/
 dist/
 .wrangler/
-.dev.vars
+.DS_Store
 
-# custom font: license unverified, kept out of the public repo; deploys from a local copy
+# secrets
+.dev.vars
+.env
+.env.*
+
+# project notes, kept on the owner's machine only
+AGENTS.md
+CLAUDE.md
+handoff.md
+docs/
+raw/
+templates/
+tools/
+wiki/
+.github/workflows/wikilint.yml
+__pycache__/
+
+# custom font: license unverified, deployed from a local copy
 public/fonts/prowler.ttf
