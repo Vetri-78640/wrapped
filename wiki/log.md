@@ -23,3 +23,6 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 
 ## 2026-11-30 - write - first build of the app, tested locally
 - engine and both cuts carried over from vetri.tech; file readers for Spotify, Apple Music and YouTube; Cloudflare Pages Functions with Access verification; D1 schema; [[deploy]] and [[run-locally]] how-tos
+
+## 2026-11-30 - write - deployed to Cloudflare Pages
+- D1 created and schema applied; first deployment live; [[deploy]] steps 1 and 2 done

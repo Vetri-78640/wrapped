@@ -7,4 +7,4 @@ compatibility_date = "2025-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "wrapped"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "908bff5b-3cc5-4643-a584-7c8544201270"

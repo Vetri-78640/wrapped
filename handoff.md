@@ -11,7 +11,8 @@ An invite-only Wrapped for the owner's friends, who asked for it after seeing th
 ## current state
 
 - The app is built and works locally end to end (2026-11-30): uploading the owner's Spotify 2024 file built the year in 3 minutes (222 songs, 189 with clips, 8 Apple music videos; top song and personality match the portfolio's 2024), and both cuts play with sound. [Certain]
-- Not deployed yet: needs the owner's Cloudflare login and dedicated keys ([[deploy]]). Without keys, YouTube videos, era names, song languages and listener counts are skipped quietly. [Certain]
+- Deployed 2026-11-30 to https://wrapped-c11.pages.dev (Pages project `wrapped`, D1 `wrapped` in APAC, tables created). Checked from outside: every data route refuses an unsigned request, a forged email header and a forged Access token; an unknown share link reads the database and answers not found; security headers live. [Certain]
+- Waiting on the owner: the dedicated keys (YouTube, Groq, Last.fm) as Pages secrets, then the Cloudflare Access application with the invite list; until Access is set, nobody can sign in, so the app shows the invite-only page to everyone. [Certain]
 - Code: `src/engine/` (the Wrapped math, carried over unchanged), `src/player/` (both cuts), `src/app/` (file readers, build pipeline, API client), `functions/` (Cloudflare Pages Functions: login check, lookups, years, sharing), `schema.sql` (D1). [Certain]
 - Security checked locally: a request not signed in, or one that fakes the email header, gets 401; share tokens are 128 random bits and return only the finished year; every query is scoped to the verified email. [Certain]
 - The design below was agreed in conversation on 2026-11-29 and 2026-11-30 while working on vetri.tech. [User-reported]
@@ -28,7 +29,7 @@ An invite-only Wrapped for the owner's friends, who asked for it after seeing th
 
 ## next steps
 
-1. Owner: run `npx wrangler login` here, then follow [[deploy]] (database, Pages project, secrets, Access).
+1. Owner: add the keys as secrets (`npx wrangler pages secret put NAME --project-name wrapped`), then set up Access ([[deploy]] steps 3 to 5).
 2. Owner: create the dedicated keys (Google Cloud project with YouTube Data API v3, Groq, Last.fm).
 3. Test an Apple Music export on the deployed app: the reader follows the columns used by github.com/mariolopjr/apple-csv-to-lastfm (Song Name, Artist Name, Event Start Timestamp, Play Duration Milliseconds, End Reason Type) but has not seen a real file. [Likely]
 4. Confirm the Prowler font's license before adding it to the public repo; until then it is gitignored and deployed from a local copy.
