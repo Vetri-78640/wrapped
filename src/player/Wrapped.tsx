@@ -1846,8 +1846,19 @@ function Loading({ year }: { year: number }) {
 
 // ── Audio: one clip per page, crossfaded; silent until the reader taps in ─────
 
-function useClip(src: string | null | undefined, enabled: boolean, muted: boolean) {
+function useClip(src: string | null | undefined, enabled: boolean, muted: boolean, upcoming?: string | null) {
   const current = useRef<HTMLAudioElement | null>(null);
+  // The next page's clip is downloaded ahead, so it starts the moment the page turns.
+  const ready = useRef(new Map<string, HTMLAudioElement>());
+  useEffect(() => {
+    if (!upcoming || ready.current.has(upcoming) || current.current?.dataset.src === upcoming) return;
+    const a = new Audio();
+    a.preload = 'auto';
+    a.src = upcoming;
+    a.load();
+    ready.current.set(upcoming, a);
+    for (const k of [...ready.current.keys()]) if (ready.current.size > 2 && k !== upcoming) ready.current.delete(k);
+  }, [upcoming]);
   const playing = useRef(new Set<HTMLAudioElement>());
   const mutedRef = useRef(muted);
   useEffect(() => {
@@ -1867,10 +1878,11 @@ function useClip(src: string | null | undefined, enabled: boolean, muted: boolea
       current.current = null;
       return;
     }
-    const next = new Audio(src);
+    const next = ready.current.get(src) ?? new Audio(src);
+    ready.current.delete(src);
     next.dataset.src = src;
     next.loop = true;
-    next.volume = 0;
+    next.volume = 0.2;
     next.muted = mutedRef.current;
     // Every older clip fades and is then always stopped, even if the fade is
     // cut short by another page change. A cancelled fade used to leave the old
@@ -1883,7 +1895,7 @@ function useClip(src: string | null | undefined, enabled: boolean, muted: boolea
     set.add(next);
     current.current = next;
     next.play().catch(() => {});
-    animate(0, 0.6, { duration: 0.8, onUpdate: (v) => { if (current.current === next) next.volume = v; } });
+    animate(0.2, 0.6, { duration: 0.35, onUpdate: (v) => { if (current.current === next) next.volume = v; } });
   }, [src, enabled]);
   useEffect(() => {
     const set = playing.current;
@@ -1934,7 +1946,7 @@ export function Wrapped({ year, source, onClose, onYear }: { year: number; sourc
   const prev = useCallback(() => go(index - 1), [go, index]);
 
   // A page whose song has no clip keeps the music of the page before rather than going silent.
-  useClip(page?.audio ?? undefined, started, muted);
+  useClip(page?.audio ?? undefined, started, muted, pages[index + 1]?.audio);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
