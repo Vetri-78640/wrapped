@@ -1,9 +1,9 @@
 // When a year's Wrapped opens: past years always, the current year from
-// December 22, local time. Shared by the API, the dashboard and the player
+// December 1, local time (friends do not wait for the owner's Dec 22). Shared by the API, the dashboard and the player
 // so the lock holds everywhere.
 
 export const UNLOCK_MONTH = 11; // December, zero-based
-export const UNLOCK_DAY = 22;
+export const UNLOCK_DAY = 1;
 
 export function wrappedUnlocked(year: number, now: Date = new Date()): boolean {
   const y = now.getFullYear();

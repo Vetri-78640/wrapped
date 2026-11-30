@@ -33,3 +33,5 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 ## 2026-11-30 - write - keys set as Pages secrets, app redeployed
 
 ## 2026-12-01 - write - phone full screen: Android full screen on Watch, black browser bars while playing, home-screen manifest and icons under /assets/
+
+## 2026-12-01 - decide - the current year opens on December 1 for friends (vetri.tech stays on December 22)
