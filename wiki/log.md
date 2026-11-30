@@ -26,3 +26,6 @@ Types: `ingest`, `query`, `write`, `fix`, `decide`, `lint`, `handoff`. Find entr
 
 ## 2026-11-30 - write - deployed to Cloudflare Pages
 - D1 created and schema applied; first deployment live; [[deploy]] steps 1 and 2 done
+
+## 2026-11-30 - write - Cloudflare Access set up; the app is invite only
+- Access application, One-time PIN login and the two Access settings done through the Cloudflare MCP; checked from outside; `handoff.md` and [[deploy]] updated

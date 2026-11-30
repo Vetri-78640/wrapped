@@ -8,6 +8,10 @@ Goal: the app live on Cloudflare Pages, behind Cloudflare Access, with its D1 da
 - Dedicated keys made only for this app (see [[context]]): a YouTube Data API v3 key restricted to that API, a Groq key, a Last.fm API key.
 - `public/fonts/prowler.ttf` present locally (it is gitignored; copy it from the portfolio repo).
 
+## status
+
+Steps 1, 2, 4 and 5 were done on 2026-11-30 (database, Pages project, Access, Access settings). Step 3 (keys) waits on the owner. The Access app uses one application with public path overrides instead of a separate bypass application.
+
 ## steps
 
 1. Create the database and put its id in `wrangler.toml` (`database_id`).
