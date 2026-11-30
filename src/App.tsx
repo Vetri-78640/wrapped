@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { FiUpload, FiPlay, FiLink, FiTrash2, FiX } from 'react-icons/fi';
+import { FiUpload, FiPlay, FiLink, FiX } from 'react-icons/fi';
 import { Wrapped } from './player/Wrapped';
 import { Cinematic } from './player/Cinematic';
 import { Picker, type Cut } from './player/Picker';
@@ -147,8 +147,6 @@ function Home() {
                     <button className={`${btn} bg-[#ffe14d] text-[#120a1c] hover:bg-white`} disabled={!open} onClick={() => { enterImmersive(); setCut(null); setWatching(year); }}><FiPlay /> Watch</button>
                     <button className={`${btn} border border-white/25 hover:bg-white/10`} disabled={!open} onClick={() => share(year).catch((e) => setError(e.message))}><FiLink /> {link ? 'New link' : 'Share'}</button>
                     {link && <button className={`${btn} border border-white/25 hover:bg-white/10`} onClick={() => api.unshare(link.token).then(refresh)}><FiX /> Stop sharing</button>}
-                    <button className={`${btn} ml-auto text-white/50 hover:text-[#ff3d8b]`} aria-label={`Delete ${year}`}
-                      onClick={() => { if (confirm(`Delete ${year}? Its share links stop working too.`)) api.deleteYear(year).then(refresh); }}><FiTrash2 /></button>
                   </YearCover>
                 );
               })}
@@ -200,10 +198,7 @@ function Home() {
         {!!saved?.length && (
           <section className="mt-20 flex flex-wrap gap-3 border-t border-white/10 pt-6">
             <button className={`${btn} border border-white/20 hover:bg-white/10`} disabled={!!progress} onClick={() => upload([], true)}>Rebuild my years</button>
-            <button className={`${btn} text-[#ff3d8b] border border-[#ff3d8b]/40 hover:bg-[#ff3d8b]/10`}
-              onClick={() => { if (confirm('Delete everything: all your years, your plays and every share link? This cannot be undone.')) api.deleteAll().then(() => { setNote('Everything of yours was deleted.'); refresh(); }); }}>
-              <FiTrash2 /> Delete all my data
-            </button>
+            <p className="basis-full text-xs text-white/40">Want your data deleted? Ask the person who invited you and it will be removed.</p>
           </section>
         )}
       </div>

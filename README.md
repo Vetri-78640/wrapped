@@ -31,7 +31,7 @@ Exports from different services can be added one after another; plays are merged
 
 - Files are read in the browser. Only song titles, artists, albums and play times are kept; IP addresses and device details in the exports never leave the page.
 - Every saved year belongs to the signed-in email and is checked on every request.
-- "Delete all my data" removes every year, the saved plays and all share links.
+- Deletion is on request: the owner removes a friend's years, saved plays and share links when asked.
 
 ## How it works
 
