@@ -29,8 +29,7 @@ body { margin: 0; background: #0d0a14; color: #f4ede1; font-family: var(--font-s
   background: radial-gradient(ellipse at 78% 55%, #4a3216 0%, #120d08 45%, #000 75%);
   clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%);
 }
-.hero-film::before, .hero-film::after { content: ''; position: absolute; left: 0; right: 0; height: 7%; background: #000; }
-.hero-film::before { top: 0; } .hero-film::after { bottom: 0; }
+.hero-fade { background: linear-gradient(to bottom, transparent, #0d0a14); }
 .sprockets { background: repeating-linear-gradient(to bottom, transparent 0 10px, #2a2016 10px 24px); opacity: 0.8; }
 .masthead { text-shadow: 0.04em 0.04em 0 #ff3d8b, -0.025em -0.025em 0 #2fd3ff; }
 .halftone { background-image: radial-gradient(#120a1c 1.4px, transparent 1.7px); background-size: 12px 12px; }

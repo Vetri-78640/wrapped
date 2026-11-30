@@ -113,7 +113,7 @@ function Home() {
   if (signIn) {
     return (
       <main>
-        <Hero line="Invite only" small>
+        <Hero line="Invite only">
           <p className="max-w-sm text-[#f4ede1]/80 bg-black/60 px-4 py-3">Open the link you were sent and sign in with the email it was sent to.</p>
         </Hero>
       </main>
@@ -125,14 +125,13 @@ function Home() {
 
   return (
     <main>
-      <Hero line="Your year in music, as a comic or a film">
+      <Hero line="Your year in music, as a comic or a film" corner={email ? `Signed in as ${email}` : undefined}>
         {latest
           ? <button className={`${btn} px-6 py-3 text-base bg-[#ffe14d] text-[#120a1c] shadow-[5px_5px_0_#ff3d8b] hover:bg-white`} onClick={() => { enterImmersive(); setCut(null); setWatching(latest); }}><FiPlay /> Watch {latest}</button>
           : <button className={`${btn} px-6 py-3 text-base bg-[#ffe14d] text-[#120a1c] shadow-[5px_5px_0_#ff3d8b] hover:bg-white`} onClick={toUpload}><FiUpload /> Make my Wrapped</button>}
       </Hero>
 
       <div className="mx-auto max-w-4xl px-4 py-14 sm:py-20">
-        {email && <p className="text-xs text-white/40 truncate">Signed in as {email}</p>}
         {error && <p role="alert" className="mt-6 border-2 border-[#ff3d8b] bg-[#ff3d8b]/10 p-4 text-sm">{error}</p>}
         {note && <p role="status" className="mt-6 border-2 border-[#2fd3ff] bg-[#2fd3ff]/10 p-4 text-sm break-all">{note}</p>}
 
@@ -233,7 +232,7 @@ function Shared({ token }: { token: string }) {
   const source = useMemo(() => (year ? makeSource(() => data, [year]) : null), [data, year]);
   return (
     <main>
-      <Hero line={error ? 'This link is not working' : year ? `Someone shared their ${year} in music with you` : 'Loading…'} small>
+      <Hero line={error ? 'This link is not working' : year ? `Someone shared their ${year} in music with you` : 'Loading…'}>
         {error ? <p className="max-w-sm text-[#f4ede1]/80 bg-black/60 px-4 py-3">{error}</p>
           : year && <button className={`${btn} px-6 py-3 text-base bg-[#ffe14d] text-[#120a1c] shadow-[5px_5px_0_#ff3d8b] hover:bg-white`} onClick={() => { enterImmersive(); setCut(null); setOpen(true); }}><FiPlay /> Watch</button>}
       </Hero>

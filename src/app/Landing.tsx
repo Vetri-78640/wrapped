@@ -6,14 +6,16 @@ import type { ReactNode } from 'react';
 
 const WORD = 'WRAPPED';
 
-export function Hero({ line, children, small = false }: { line: string; children?: ReactNode; small?: boolean }) {
+export function Hero({ line, children, corner }: { line: string; children?: ReactNode; corner?: string }) {
   const still = useReducedMotion();
   return (
-    <section className={`hero relative overflow-hidden ${small ? 'min-h-dvh' : 'min-h-[88dvh]'} grid place-items-center px-4`}>
+    <section className="hero relative overflow-hidden min-h-dvh grid place-items-center px-4">
       <div className="hero-comic absolute inset-0" aria-hidden />
       <div className="hero-film absolute inset-0" aria-hidden>
         <div className="sprockets absolute right-3 top-0 bottom-0 w-5 sm:right-6" />
       </div>
+      <div className="hero-fade absolute inset-x-0 bottom-0 h-40" aria-hidden />
+      {corner && <p className="absolute right-4 top-4 z-10 max-w-[70%] truncate rounded-full bg-black/55 px-3 py-1.5 text-xs text-white/70">{corner}</p>}
       <div className="relative z-10 flex flex-col items-center text-center">
         <h1 aria-label="Wrapped" className="font-prowler leading-[0.85] text-[clamp(84px,25vw,260px)] sm:text-[clamp(84px,19vw,260px)] text-[#ffe14d] flex">
           {[...WORD].map((c, i) => (
