@@ -185,7 +185,7 @@ export function youtubeHistory(text: string, isJson: boolean, known: Map<string,
     title = songTitle(title);
     const lead = artist.split(/\s*(?:,|&|x)\s+/i)[0];
     if (title.toLowerCase().startsWith(lead.toLowerCase() + ' ')) title = songTitle(title.slice(lead.length));
-    if (title) { why('kept'); out.push({ title, artist, album: null, played_at: new Date(e.t).toISOString(), source: 'youtube' }); }
+    if (title) { why('kept'); why(e.app ? 'kept (music app)' : 'kept (youtube)'); out.push({ title, artist, album: null, played_at: new Date(e.t).toISOString(), source: 'youtube' }); }
   }
   return out;
 }

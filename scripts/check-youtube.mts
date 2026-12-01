@@ -9,13 +9,16 @@ if (!file) { console.log('Usage: npx tsx scripts/check-youtube.mts <watch-histor
 const text = fs.readFileSync(file, 'utf8');
 const json = /\.json$/i.test(file);
 const stats: Record<string, number> = {};
+const t0 = Date.now();
 const plays = youtubeHistory(text, json, new Map(), stats);
+const secs = ((Date.now() - t0) / 1000).toFixed(1);
 
 const cells = json ? (JSON.parse(text) as unknown[]).length : text.split('<div class="outer-cell').length - 1;
 const music = json ? 0 : (text.match(/mdl-typography--title">YouTube Music</g) ?? []).length;
 console.log(`\nFile: ${file}`);
 console.log(`Entries in the file: ${cells.toLocaleString()}${json ? '' : ` (${music.toLocaleString()} from the YouTube Music app, ${(cells - music).toLocaleString()} from YouTube)`}`);
-console.log(`Kept as plays: ${plays.length.toLocaleString()}\n`);
+console.log(`Kept as plays: ${plays.length.toLocaleString()} (${(stats['kept (music app)'] ?? 0).toLocaleString()} from the music app, ${(stats['kept (youtube)'] ?? 0).toLocaleString()} from regular YouTube)`);
+console.log(`Time to read the file: ${secs} s (this machine)\n`);
 console.log('Dropped, and why:');
 for (const [k, n] of Object.entries(stats).filter(([k]) => k.startsWith('dropped')).sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(7)}  ${k.replace('dropped: ', '')}`);
 const ch = Object.entries(stats).filter(([k]) => k.startsWith('ch:')).sort((a, b) => b[1] - a[1]).slice(0, 15);
