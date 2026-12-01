@@ -95,6 +95,8 @@ export interface WrappedReport {
   span: { first: string; last: string; days: number };
   totals: { plays: number; minutes: number; songs: number; artists: number; albums: number; activeDays: number };
   firstPlay: WSong & { at: string };
+  /** The last song played in the year (so far, for the current year). */
+  lastPlay: WSong & { at: string };
   topArtists: WArtist[];
   topSongs: (WSong & { peakDay: { date: string; plays: number } })[];
   topAlbums: WAlbum[];
@@ -775,6 +777,7 @@ export function buildWrapped(
     span: { first: dateOf(first), last: dateOf(last), days: Math.round((last - first) / DAY_MS) + 1 },
     totals: { plays: total, minutes: Math.round(total * MINUTES_PER_PLAY), songs: songs.size, artists: artists.size, albums: albumList.length, activeDays: days.size },
     firstPlay: { ...song(firstS), at: new Date(plays[0].t).toISOString() },
+    lastPlay: { ...song(songKeyOf(plays[plays.length - 1])), at: new Date(plays[plays.length - 1].t).toISOString() },
     topArtists,
     topSongs: rankedSongs.slice(0, 5).map((sk) => ({ ...song(sk), peakDay: peakDayOf(sk) })),
     topAlbums,

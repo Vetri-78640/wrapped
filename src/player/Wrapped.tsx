@@ -461,7 +461,7 @@ function buildPages(r: WrappedReport): Page[] {
             </motion.div>
           ))}
           <div className="relative text-center">
-            <Print size="min(21cqmin,11.55cqmax)" color={PAPER} delay={0.6}>Prowler&apos;s</Print>
+            <Print size="min(21cqmin,11.55cqmax)" color={PAPER} delay={0.6}>Your</Print>
             <Print size="min(21cqmin,11.55cqmax)" color={YELLOW} delay={0.8}>Year</Print>
           </div>
         </div>
@@ -1508,7 +1508,6 @@ function buildPages(r: WrappedReport): Page[] {
             {sentences.map((t, k) => (
               <Line key={k} delay={0.6 + k * 0.55} className={k === sentences.length - 1 ? 'font-bold' : ''} style={{ fontSize: S(4.2), lineHeight: 1.3 }}>{t}</Line>
             ))}
-            <Line delay={0.8 + sentences.length * 0.55} className="font-prowler" style={{ fontSize: S(7), color: MAGENTA }}>Prowler</Line>
           </div>
         </Frame>
       ),
@@ -1562,7 +1561,7 @@ function CardShell({ bg, fg, year, children, dots = 'rgba(18,10,28,0.1)' }: { bg
       <Halftone color={dots} from="85% 15%" />
       <div className="relative flex-1 min-h-0 flex flex-col gap-[4cqw]">{children}</div>
       <div className="relative flex justify-between items-end font-sans font-extrabold" style={{ fontSize: '3.4cqw' }}>
-        <span>Prowler&apos;s Year</span><span className={NUM} style={{ fontSize: '5cqw' }}>{year}</span>
+        <span>My Year</span><span className={NUM} style={{ fontSize: '5cqw' }}>{year}</span>
       </div>
     </div>
   );

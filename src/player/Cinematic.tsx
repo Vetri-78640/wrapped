@@ -224,7 +224,7 @@ function Backdrop({ song, art, video, yt, muted, dim, cover, leaving, standby }:
 
   const srcs = coverCandidates(art, song?.art);
   return (
-    <motion.div className="absolute inset-0 overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: leaving || standby ? 0 : 1 }} transition={{ duration: leaving ? 0.9 : 1.2, ease: EASE }}>
+    <motion.div className="absolute inset-0 overflow-hidden cine-weave" initial={{ opacity: 0 }} animate={{ opacity: leaving || standby ? 0 : 1 }} transition={{ duration: leaving ? 0.9 : 1.2, ease: EASE }}>
       {srcs.length > 0 && (
         <>
           <Art srcs={srcs} alt="" className="absolute inset-0 w-full h-full object-cover cine-grade-blur" />
@@ -241,12 +241,13 @@ function Backdrop({ song, art, video, yt, muted, dim, cover, leaving, standby }:
         </motion.div>
       )}
       {video ? (
-        <motion.video ref={media as React.Ref<HTMLVideoElement>} src={video} className="absolute inset-0 w-full h-full object-cover cine-grade"
+        <motion.video ref={media as React.Ref<HTMLVideoElement>} src={video} className="absolute inset-0 w-full h-full object-cover cine-grade cine-push"
           playsInline loop preload="auto" muted={muted} onPlaying={() => setRolling(true)}
           initial={{ opacity: 0 }} animate={{ opacity: rolling ? 1 : 0 }} transition={{ duration: 1.4 }} />
       ) : src ? (
         <audio ref={media as React.Ref<HTMLAudioElement>} src={src} loop preload="auto" />
       ) : null}
+      {srcs.length > 0 && (video || tube) && <Art srcs={srcs} alt="" className="absolute inset-0 w-full h-full object-cover cine-wash" />}
       <motion.div className="absolute inset-0" style={{ background: BLACK }} animate={{ opacity: dim }} transition={{ duration: 1.2, ease: EASE }} />
     </motion.div>
   );
@@ -280,6 +281,63 @@ function RunningTime({ minutes }: { minutes: number }) {
   return <Big size={20}>{fmt(n)}</Big>;
 }
 
+const SIGN = '';
+
+/** Types a line out, the way a timestamp comes up on a black screen. */
+function Typed({ text }: { text: string }) {
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(reduce ? text.length : 0);
+  useEffect(() => {
+    if (reduce || n >= text.length) return;
+    const t = setTimeout(() => setN((x) => x + 1), n === 0 ? 700 : 55);
+    return () => clearTimeout(t);
+  }, [n, text, reduce]);
+  return (
+    <div className="font-mono" style={{ fontSize: T(3.6), color: CREAM, letterSpacing: '0.04em' }}>
+      {text.slice(0, n)}<span style={{ opacity: n < text.length ? 1 : 0.5, color: AMBER }}>|</span>
+    </div>
+  );
+}
+
+/** Every month's cover, cut fast, before the credits. */
+function Montage({ months, year, paused }: { months: { name: string; art: string; era: string | null }[]; year: number; paused: boolean }) {
+  const [i, setI] = useState(-1);
+  useEffect(() => {
+    if (paused || i >= months.length) return;
+    const t = setTimeout(() => setI((x) => x + 1), i < 0 ? 900 : 640);
+    return () => clearTimeout(t);
+  }, [i, paused, months.length]);
+  return (
+    <div className="absolute inset-0 overflow-hidden" style={{ background: BLACK }}>
+      {months.map((m, k) => (
+        <div key={m.name} className="absolute inset-0" style={{ opacity: k === i ? 1 : 0 }}>
+          <Art srcs={coverCandidates(m.art)} alt="" className={`absolute inset-0 w-full h-full object-cover cine-grade ${k === i ? 'cine-snap' : ''}`} />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.75), transparent 55%)' }} />
+          <div className="absolute inset-x-0 cine-frame flex flex-col justify-end items-center pb-[6cqh] text-center">
+            <div className="font-sans font-semibold" style={{ fontSize: T(2.6), color: AMBER, letterSpacing: '0.24em', textTransform: 'uppercase' }}>{m.name}</div>
+            {m.era && <div className={`${serif.className} italic`} style={{ fontSize: T(7), color: CREAM }}>{m.era}</div>}
+          </div>
+        </div>
+      ))}
+      {i < 0 && <Card><Small>Previously</Small></Card>}
+      {i >= months.length && <Card><Big size={16} italic>One year.</Big><Body delay={0.4}>{months.length} chapters of {year}.</Body></Card>}
+    </div>
+  );
+}
+
+/** A slow letter over the song that stayed. */
+function Letter({ lines, sign }: { lines: string[]; sign: string }) {
+  return (
+    <div className="absolute inset-x-0 cine-frame flex flex-col justify-center px-[10cqw] gap-[min(2.2cqmin,1.3cqmax)]">
+      <Reveal delay={0.6} className={`${serif.className} italic`} style={{ fontSize: T(8), color: CREAM }}>Dear you,</Reveal>
+      {lines.map((l, k) => (
+        <Reveal key={k} delay={2 + k * 2.6} className={serif.className} style={{ fontSize: T(4.6), color: k === lines.length - 1 ? AMBER : CREAM, lineHeight: 1.35 }}>{l}</Reveal>
+      ))}
+      {sign && <Reveal delay={2.4 + lines.length * 2.6} className={`${serif.className} italic`} style={{ fontSize: T(5.4), color: CREAM }}>{sign}</Reveal>}
+    </div>
+  );
+}
+
 function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[] {
   const J = jukebox(r, playable);
   const s: Scene[] = [];
@@ -289,7 +347,7 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
     id: 'open', song: null, dim: 1, ms: 0, hold: true,
     view: ({ start }) => (
       <Card>
-        <Small>Prowler presents</Small>
+        <Small>Now showing</Small>
         <Big size={26} delay={0.5}>{r.year}</Big>
         <Body delay={1.1}>A year in music, in {fmt(r.totals.plays)} plays.</Body>
         <Reveal delay={1.8}>
@@ -329,7 +387,11 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
 
   const fp = r.firstPlay;
   s.push({
-    id: 'cold', song: fp, lower: true, dim: 0.55, ms: 8000,
+    id: 'stamp', song: fp, dim: 1, ms: 5200,
+    view: () => <Card><Typed text={`${date(fp.at)}, ${r.year}. ${clock(fp.at)}.`} /></Card>,
+  });
+  s.push({
+    id: 'cold', song: 'keep', lower: true, dim: 0.55, ms: 8000,
     view: () => (
       <Lower>
         <Small>{date(fp.at)}, {r.year}. {clock(fp.at)}</Small>
@@ -343,7 +405,7 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
     id: 'title', imax: true, song: 'keep', dim: 0.72, ms: 5500,
     view: () => (
       <Card>
-        <Small>Prowler&apos;s year</Small>
+        <Small>Your year</Small>
         <Big size={30} delay={0.4}>{r.year}</Big>
       </Card>
     ),
@@ -689,10 +751,51 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
     });
   }
 
+  const reel = r.months.filter((m) => m.plays > 0 && (m.song?.art || m.artistArt))
+    .map((m) => ({ name: MONTHS[m.month], art: m.song?.art || m.artistArt || '', era: m.era ?? null }));
+  if (reel.length >= 6) {
+    s.push({
+      id: 'montage', song: J.exact(top) ?? 'keep', dim: 0.2, ms: 900 + reel.length * 640 + 1800,
+      view: (ctx) => <Montage months={reel} year={r.year} paused={ctx.paused} />,
+    });
+  }
+
+  {
+    const a = r.topArtists[0], c = r.insights.constant;
+    const lines = [
+      `${r.year} began on ${date(fp.at)} with ${fp.title}.`,
+      a && `${a.name} became home: ${fmt(a.plays)} plays.`,
+      c && c.months >= 3 && `${c.title} never left. It was there in ${c.months} of 12 months.`,
+      `All of it adds up to ${days} days and ${hrs} hours of music.`,
+      `Whatever ${r.year + 1} sounds like, meet it with the volume up.`,
+    ].filter(Boolean) as string[];
+    const stay = c && c.months >= 3 && playable(c) ? c : top;
+    s.push({
+      id: 'letter', song: stay ? J.exact(stay) : 'keep', dim: 0.86, ms: 3200 + lines.length * 2600 + 4200,
+      view: () => <Letter lines={lines} sign={SIGN} />,
+    });
+  }
+
   s.push({
     id: 'credits', song: fp, dim: 0.85, ms: 34000,
     view: (ctx) => <Credits r={r} paused={ctx.paused} />,
   });
+
+  const lp = r.lastPlay;
+  if (lp) {
+    const sofar = new Date().getFullYear() === r.year;
+    s.push({
+      id: 'post', song: playable(lp) ? J.exact(lp) : 'keep', lower: true, dim: 0.55, ms: 9500,
+      view: () => (
+        <Lower>
+          <Small>After the credits</Small>
+          <Big size={10} italic delay={0.6}>{lp.title}</Big>
+          <Body delay={1.3}>{lp.artist}. The last song of {r.year}{sofar ? ' so far' : ''}, {date(lp.at)} at {clock(lp.at)}.</Body>
+          <Body delay={2.6}>The next one is already waiting.</Body>
+        </Lower>
+      ),
+    });
+  }
 
   s.push({
     id: 'end', song: 'keep', dim: 0.9, ms: 0, hold: true,
@@ -712,7 +815,7 @@ function Credits({ r, paused }: { r: WrappedReport; paused: boolean }) {
   return (
     <div className="absolute inset-x-0 cine-frame overflow-hidden">
       <div style={{ animationPlayState: paused ? 'paused' : 'running' }} className="cine-roll absolute inset-x-0 flex flex-col items-center text-center gap-[min(7cqmin,4cqmax)] px-[8cqw]">
-        <div className={`${serif.className} italic`} style={{ fontSize: T(9), color: CREAM }}>Prowler&apos;s Year {r.year}</div>
+        <div className={`${serif.className} italic`} style={{ fontSize: T(9), color: CREAM }}>Your Year {r.year}</div>
         {block('Starring', r.topArtists.map((a) => a.name))}
         {block('Featuring', r.topSongs.map((t) => `${t.title}, ${t.artist}`))}
         {block('Albums', r.topAlbums.map((a) => `${a.album}, ${a.artist}`))}
@@ -1041,6 +1144,8 @@ export function Cinematic({ year, source, onClose, onYear, onCut }: { source: So
         {/* Grade, vignette and grain over everything in the picture. */}
         <div className="absolute inset-0 pointer-events-none cine-vignette" />
         <div className="absolute -inset-[10%] pointer-events-none cine-grain" />
+        {playing && rolled && <div className="absolute -inset-[20%] pointer-events-none cine-leak" />}
+        {playing && rolled && <div className="absolute inset-0 pointer-events-none cine-flicker" />}
 
         {/* Letterbox: the bars close in when the film starts. */}
         <motion.div className="absolute inset-x-0 top-0 pointer-events-none" style={{ background: BLACK }}
@@ -1137,7 +1242,19 @@ export function Cinematic({ year, source, onClose, onYear, onCut }: { source: So
   #cine-root .cine-share .wr-poster { flex-direction: row; }
   #cine-root .cine-share .wr-poster-actions { flex-direction: column; width: auto; min-width: 26cqmin; }
 }
-@media (prefers-reduced-motion: reduce) { #cine-root .cine-grain { animation: none; } }`}</style>
+@keyframes cine-weave { 0% { transform: translate(0, 0) } 33% { transform: translate(0.08%, -0.1%) } 66% { transform: translate(-0.06%, 0.08%) } 100% { transform: translate(0, 0) } }
+@keyframes cine-push { from { transform: scale(1) } to { transform: scale(1.07) } }
+@keyframes cine-leak { 0% { transform: translate(-6%, -4%) rotate(0deg); opacity: 0.35 } 50% { opacity: 0.7 } 100% { transform: translate(6%, 5%) rotate(8deg); opacity: 0.4 } }
+@keyframes cine-flicker { 0%, 100% { opacity: 0 } 12% { opacity: 0.035 } 20% { opacity: 0.01 } 47% { opacity: 0.045 } 60% { opacity: 0 } 83% { opacity: 0.03 } }
+@keyframes cine-snap { from { transform: scale(1.12) } to { transform: scale(1.02) } }
+#cine-root .cine-weave { animation: cine-weave 0.42s steps(3) infinite; }
+#cine-root .cine-push { animation: cine-push 18s ease-out forwards; }
+#cine-root .cine-wash { filter: blur(70px) saturate(1.7); mix-blend-mode: soft-light; opacity: 0.55; transform: scale(1.3); }
+#cine-root .cine-leak { mix-blend-mode: screen; animation: cine-leak 16s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 40% 35% at 12% 20%, rgba(255,150,70,0.28), transparent 70%), radial-gradient(ellipse 35% 30% at 90% 85%, rgba(255,80,90,0.16), transparent 70%); }
+#cine-root .cine-flicker { background: #000; animation: cine-flicker 2.7s steps(1) infinite; }
+#cine-root .cine-snap { animation: cine-snap 0.7s cubic-bezier(0.2, 0, 0, 1) forwards; }
+@media (prefers-reduced-motion: reduce) { #cine-root .cine-grain, #cine-root .cine-weave, #cine-root .cine-push, #cine-root .cine-leak, #cine-root .cine-flicker, #cine-root .cine-snap { animation: none; } }`}</style>
     </motion.div>,
     document.body
   );
