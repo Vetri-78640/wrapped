@@ -143,7 +143,8 @@ function songTitle(raw: string): string {
   return t;
 }
 
-function youtubeHistory(text: string, isJson: boolean, known: Map<string, string>): RawPlay[] {
+export function youtubeHistory(text: string, isJson: boolean, known: Map<string, string>, stats?: Record<string, number>): RawPlay[] {
+  const why = (k: string) => { if (stats) stats[k] = (stats[k] ?? 0) + 1; };
   const entries: { t: number; title: string; channel: string; app: boolean }[] = [];
   if (isJson) {
     for (const e of JSON.parse(text) as { title?: string; subtitles?: { name: string }[]; time?: string; products?: string[]; header?: string }[]) {
@@ -154,7 +155,9 @@ function youtubeHistory(text: string, isJson: boolean, known: Map<string, string
     for (const cell of text.split('<div class="outer-cell').slice(1)) {
       const links = [...cell.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => decode(m[1]));
       const when = takeoutTime(cell);
-      if (links.length < 2 || !when) continue;
+      why('cells');
+      if (links.length < 2) { why('dropped: no channel link (removed or private video)'); continue; }
+      if (!when) { why('dropped: time not readable'); continue; }
       const offset = ZONES[when.zone] ?? -new Date().getTimezoneOffset();
       entries.push({ t: when.local - offset * 60_000, title: links[0], channel: links[1], app: /YouTube Music<\/p>|>\s*YouTube Music\s*</.test(cell.split('Products:')[0]) });
     }
@@ -163,9 +166,12 @@ function youtubeHistory(text: string, isJson: boolean, known: Map<string, string
   const out: RawPlay[] = [];
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i];
-    if (!Number.isFinite(e.t) || NOT_MUSIC.test(e.title) || EMOJI.test(e.title) || shouting(e.title)) continue;
+    if (!Number.isFinite(e.t)) { why('dropped: bad time'); continue; }
+    if (NOT_MUSIC.test(e.title)) { why(`dropped: title looks like not music (${e.app ? 'music app' : 'youtube'})`); continue; }
+    if (EMOJI.test(e.title)) { why(`dropped: emoji in title (${e.app ? 'music app' : 'youtube'})`); continue; }
+    if (shouting(e.title)) { why(`dropped: ALL-CAPS title (${e.app ? 'music app' : 'youtube'})`); continue; }
     // A video followed by another within 30 seconds was skipped.
-    if (entries[i + 1] && entries[i + 1].t - e.t < MIN_MS) continue;
+    if (entries[i + 1] && entries[i + 1].t - e.t < MIN_MS) { why(`dropped: skipped, next video within 30 s (${e.app ? 'music app' : 'youtube'})`); continue; }
     const channel = e.channel.replace(CHANNEL_SUFFIX, '').trim();
     const dash = e.title.match(/^(.+?)\s+(?:[-–—]|\/\/)\s+(.+)$/);
     let artist: string | null = null, title: string | null = null;
@@ -174,12 +180,12 @@ function youtubeHistory(text: string, isJson: boolean, known: Map<string, string
     else if (known.has(flat(channel)) && !dash) { artist = channel; title = e.title; }
     else if (/vevo$/i.test(e.channel) && dash) { artist = dash[1]; title = dash[2]; }
     else if (e.app) { artist = dash ? dash[1] : channel; title = dash ? dash[2] : e.title; }
-    if (!artist || !title) continue;
+    if (!artist || !title) { why(e.app ? 'dropped: no artist found (YouTube Music)' : 'dropped: regular YouTube video, artist not recognised'); if (!e.app) why(`ch:${e.channel}`); continue; }
     artist = known.get(flat(artist)) ?? artist;
     title = songTitle(title);
     const lead = artist.split(/\s*(?:,|&|x)\s+/i)[0];
     if (title.toLowerCase().startsWith(lead.toLowerCase() + ' ')) title = songTitle(title.slice(lead.length));
-    if (title) out.push({ title, artist, album: null, played_at: new Date(e.t).toISOString(), source: 'youtube' });
+    if (title) { why('kept'); out.push({ title, artist, album: null, played_at: new Date(e.t).toISOString(), source: 'youtube' }); }
   }
   return out;
 }
