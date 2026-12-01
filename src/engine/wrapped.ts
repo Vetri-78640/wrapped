@@ -876,10 +876,19 @@ export function eraKey(r: WrappedReport): string {
 
 /** Songs the cinematic cut shows as video, most important first. */
 export function cinematicSongs(r: WrappedReport): { title: string; artist: string }[] {
+  // Every song the film can play, in the order it plays them, so the songs
+  // a scene switches to get a video too; the earliest come first when the
+  // YouTube quota runs short.
+  const ins = r.insights;
   const out = [
     ...r.topSongs, r.firstPlay, ...r.topArtists.map((a) => a.topSong), r.loop,
-    ...r.months.flatMap((m) => (m.song ? [m.song] : [])),
-    ...[r.insights.threeAm, r.insights.constant, r.biggestDay.song].flatMap((x) => (x ? [x] : [])),
+    ...r.months.flatMap((m) => (m.song ? [m.song, ...m.songs] : m.songs)),
+    ...[ins.threeAm, ins.constant, r.biggestDay.song, r.lastPlay].flatMap((x) => (x ? [x] : [])),
+    ...r.topAlbums.map((a) => a.song),
+    ...ins.languages.flatMap((l) => (l.song ? [l.song] : [])),
+    ...[ins.latin?.song, ins.underground?.champion?.song, ins.underground?.rarest?.song, ins.underground?.loop].flatMap((x) => (x ? [x] : [])),
+    ...(ins.spree?.keepers ?? []),
+    ...r.pool,
   ];
   const seen = new Set<string>();
   return out.filter((x) => !seen.has(metaKey(x.title, x.artist)) && !!seen.add(metaKey(x.title, x.artist)))

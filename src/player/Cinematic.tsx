@@ -777,7 +777,8 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
   }
 
   s.push({
-    id: 'credits', song: fp, dim: 0.85, ms: 34000,
+    // A song not heard yet carries the credits; the first song already opened the film.
+    id: 'credits', song: J.fresh([...r.topSongs, ...r.pool]) ?? 'keep', dim: 0.85, ms: 34000,
     view: (ctx) => <Credits r={r} paused={ctx.paused} />,
   });
 

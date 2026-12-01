@@ -137,7 +137,7 @@ export async function buildYear(all: Play[], year: number, onProgress: (p: Progr
 
   const draft = buildWrapped(all, year, tz, artists, tracks, pop);
   if (!draft) throw new Error(`No plays in ${year}.`);
-  const songs = cinematicSongs(draft);
+  const songs = cinematicSongs(draft).slice(0, 120);
   const second = await lookupAll(
     languageCandidates(all, year, tz, pop, artists, 150).map((s) => ({ kind: 'lang', ...s })),
     'Working out languages', onProgress);
