@@ -109,6 +109,24 @@ const LIVE = /\s*[([](?:[^)\]]*\b(?:live|session|snl|unplugged)\b[^)\]]*)[)\]]\s
 // Takeout writes local times with a zone label.
 const ZONES: Record<string, number> = { UTC: 0, GMT: 0, IST: 330, PST: -480, PDT: -420, MST: -420, MDT: -360, CST: -360, CDT: -300, EST: -300, EDT: -240, BST: 60, CET: 60, CEST: 120, EET: 120, EEST: 180, MSK: 180, GST: 240, PKT: 300, SGT: 480, HKT: 480, JST: 540, KST: 540, AEST: 600, AEDT: 660, NZST: 720, NZDT: 780 };
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// Takeout writes the time in the account's language: "Dec 1, 2026, 10:53:40 PM"
+// (US) or "1 Dec 2026, 22:53:40 IST" (UK, India), with a zone label. Returns the
+// wall-clock time read as UTC, and the label.
+function takeoutTime(cell: string): { local: number; zone: string } | null {
+  const hms = String.raw`(\d{1,2}):(\d{2}):(\d{2})(?:[\s  ]*([AaPp])\.?[Mm]\.?)?[\s  ]*([A-Z]{2,5})?`;
+  const dayFirst = cell.match(new RegExp(String.raw`(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4}),?\s+` + hms));
+  const monthFirst = dayFirst ? null : cell.match(new RegExp(String.raw`([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+` + hms));
+  const m = dayFirst ?? monthFirst;
+  if (!m) return null;
+  const [day, mon, year] = dayFirst ? [m[1], m[2], m[3]] : [m[2], m[1], m[3]];
+  const month = MONTHS.indexOf(mon.toLowerCase());
+  if (month < 0) return null;
+  let h = Number(m[4]);
+  if (m[7]) h = (h % 12) + (m[7].toLowerCase() === 'p' ? 12 : 0);
+  return { local: Date.UTC(Number(year), month, Number(day), h, Number(m[5]), Number(m[6])), zone: m[8] ?? '' };
+}
+
 const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const shouting = (t: string) => {
   const letters = t.replace(/[^\p{L}]/gu, '');
@@ -135,11 +153,10 @@ function youtubeHistory(text: string, isJson: boolean, known: Map<string, string
   } else {
     for (const cell of text.split('<div class="outer-cell').slice(1)) {
       const links = [...cell.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => decode(m[1]));
-      const when = cell.match(/([A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2}[\s ]?[AP]M)\s*([A-Z]{2,4})?/);
+      const when = takeoutTime(cell);
       if (links.length < 2 || !when) continue;
-      const offset = ZONES[when[2] ?? ''] ?? -new Date().getTimezoneOffset();
-      const local = Date.parse(`${when[1].replace(/ /g, ' ')} UTC`);
-      entries.push({ t: local - offset * 60_000, title: links[0], channel: links[1], app: /YouTube Music<\/p>|>\s*YouTube Music\s*</.test(cell.split('Products:')[0]) });
+      const offset = ZONES[when.zone] ?? -new Date().getTimezoneOffset();
+      entries.push({ t: when.local - offset * 60_000, title: links[0], channel: links[1], app: /YouTube Music<\/p>|>\s*YouTube Music\s*</.test(cell.split('Products:')[0]) });
     }
   }
   entries.sort((a, b) => a.t - b.t);
