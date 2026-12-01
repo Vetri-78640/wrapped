@@ -90,6 +90,9 @@ type Song = { title: string; artist: string };
  * then iTunes from this browser, and the answers stored for everyone. Songs
  * iTunes has no clip for are then asked of Deezer through the server.
  */
+/** How many songs per year may be asked of iTunes (about 20 searches a minute are allowed); the rest go to Deezer. */
+const APPLE_TOP = { track: 25, video: 30 };
+
 async function resolveMedia(kind: 'track' | 'video', songs: Song[], step: string, onProgress: (p: Progress) => void): Promise<Map<string, unknown>> {
   const out = new Map<string, unknown>();
   const uniq = [...new Map(songs.map((s) => [metaKey(s.title, s.artist), s])).values()];
@@ -98,24 +101,32 @@ async function resolveMedia(kind: 'track' | 'video', songs: Song[], step: string
     for (const [k, v] of Object.entries(results)) out.set(k.slice(kind.length + 1), v);
   }
   const todo = uniq.filter((s) => !out.has(metaKey(s.title, s.artist)));
-  const total = uniq.length, cached = total - todo.length;
-  onProgress({ step, done: cached, total });
+  const apple = todo.slice(0, APPLE_TOP[kind]);
+  const total = apple.length;
+  onProgress({ step, done: 0, total });
   const found = kind === 'track'
-    ? await itunesTracks(todo, (n) => onProgress({ step, done: cached + n, total }))
-    : await itunesVideos(todo, (n) => onProgress({ step, done: cached + n, total }));
+    ? await itunesTracks(apple, (n) => onProgress({ step, done: n, total }))
+    : await itunesVideos(apple, (n) => onProgress({ step, done: n, total }));
   // A music video iTunes lacks is a final answer; a clip it lacks may be on Deezer.
-  const store = todo.flatMap((s, i) => (found[i] === undefined || (kind === 'track' && found[i] === null) ? [] : [{ kind, ...s, data: found[i] }]));
+  const store = apple.flatMap((s, i) => (found[i] === undefined || (kind === 'track' && found[i] === null) ? [] : [{ kind, ...s, data: found[i] }]));
   for (let i = 0; i < store.length; i += 300) await api.lookup([], { store: store.slice(i, i + 300) });
-  todo.forEach((s, i) => { if (found[i] !== undefined && found[i] !== null) out.set(metaKey(s.title, s.artist), found[i]); });
+  apple.forEach((s, i) => { if (found[i] !== undefined && found[i] !== null) out.set(metaKey(s.title, s.artist), found[i]); });
   if (kind === 'track') {
-    const deezer = todo.filter((_, i) => found[i] === null);
+    // Songs iTunes lacks, failed on or was not asked about come from Deezer.
+    const deezer = todo.filter((_, i) => i >= apple.length || found[i] === null || found[i] === undefined);
     const more = await lookupAll(deezer.map((s) => ({ kind: 'track', ...s })), step, onProgress);
     for (const [k, v] of more) out.set(k.slice('track|'.length), v);
   }
   return out;
 }
 
-export async function buildYear(all: Play[], year: number, onProgress: (p: Progress) => void): Promise<{ report: WrappedReport; media: Media }> {
+export async function buildYear(all: Play[], year: number, progress: (p: Progress) => void): Promise<{ report: WrappedReport; media: Media }> {
+  // Logs how long each step takes, to see where a slow upload spends its time.
+  let cur = '', at = Date.now();
+  const onProgress = (p: Progress) => {
+    if (p.step !== cur) { if (cur) console.info(`[wrapped] ${year} ${cur}: ${Math.round((Date.now() - at) / 1000)}s`); cur = p.step; at = Date.now(); }
+    progress(p);
+  };
   const tz = new Date().getTimezoneOffset();
   const featured = featuredTracks(all, year, tz);
   const leads = yearArtists(all, year, tz);
@@ -123,7 +134,7 @@ export async function buildYear(all: Play[], year: number, onProgress: (p: Progr
   const first = await lookupAll([
     ...leads.slice(0, 300).map((name) => ({ kind: 'pop', name })),
     // MusicBrainz allows one request a second, so origins cover the top artists only.
-    ...leads.slice(0, 60).map((name) => ({ kind: 'artist', name })),
+    ...leads.slice(0, 30).map((name) => ({ kind: 'artist', name })),
   ], 'Finding where your artists are from', onProgress);
   const tracks = clips as Map<string, TrackMeta | null>;
   const artists = pick<ArtistMeta>(first, 'artist');
@@ -137,13 +148,13 @@ export async function buildYear(all: Play[], year: number, onProgress: (p: Progr
 
   const draft = buildWrapped(all, year, tz, artists, tracks, pop);
   if (!draft) throw new Error(`No plays in ${year}.`);
-  const songs = cinematicSongs(draft).slice(0, 120);
+  const songs = cinematicSongs(draft).slice(0, 60);
   const second = await lookupAll(
     languageCandidates(all, year, tz, pop, artists, 150).map((s) => ({ kind: 'lang', ...s })),
     'Working out languages', onProgress);
   const videos: Record<string, string> = {};
   for (const [k, v] of await resolveMedia('video', songs, 'Finding music videos', onProgress)) if (typeof v === 'string') videos[k] = v;
-  const third = await lookupAll(songs.filter((s) => !videos[metaKey(s.title, s.artist)]).map((s) => ({ kind: 'yt', ...s })), 'Finding music videos', onProgress);
+  const third = await lookupAll(songs.filter((s) => !videos[metaKey(s.title, s.artist)]).slice(0, 30).map((s) => ({ kind: 'yt', ...s })), 'Finding music videos', onProgress);
   const yt: Record<string, YtVideo> = {};
   for (const [k, v] of pick<YtVideo>(third, 'yt')) if (v) yt[k.replace(/^youtube ␟ /, '')] = v;
   const songLang = new Map([...pick<string>(second, 'lang')].filter((e): e is [string, string] => !!e[1]));
@@ -154,6 +165,7 @@ export async function buildYear(all: Play[], year: number, onProgress: (p: Progr
   const eras = new Map(months);
   report.months = report.months.map((m) => ({ ...m, ...eras.get(m.month) }));
   onProgress({ step: 'Naming your chapters', done: 1, total: 1 });
+  console.info(`[wrapped] ${year} ${cur}: ${Math.round((Date.now() - at) / 1000)}s`);
   return { report, media: { videos, yt, deezer } };
 }
 

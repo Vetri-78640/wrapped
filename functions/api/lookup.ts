@@ -87,10 +87,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // up the budget other lookups need.
   const runnable = missing.filter((i) =>
     (i.kind === 'track' || i.kind === 'artist') || (i.kind === 'pop' && env.LASTFM_API_KEY) || (i.kind === 'yt' && env.YOUTUBE_API_KEY));
+  const plan: typeof runnable = [];
   for (const it of runnable) {
     const cost = COST[it.kind] ?? 2;
     if (spent + cost > BUDGET) { pending++; continue; }
     spent += cost;
+    plan.push(it);
+  }
+  const one = async (it: (typeof runnable)[number]) => {
     const k = keyOf(it);
     try {
       const v = it.kind === 'track' ? await lookupDeezerTrack(it.title ?? '', it.artist ?? '')
@@ -98,13 +102,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         : it.kind === 'yt' ? await lookupYouTube(it.title ?? '', it.artist ?? '', env.YOUTUBE_API_KEY)
         : await lookupListeners(it.name ?? '', env.LASTFM_API_KEY);
       // undefined: the source gave no answer to judge by; ask again later.
-      if (v === undefined) { pending++; continue; }
+      if (v === undefined) { pending++; return; }
       results[`${it.kind}|${k}`] = v;
       writes.push({ kind: it.kind as Kind, key: k, data: v });
     } catch {
       pending++;
     }
-  }
+  };
+  // Deezer, Last.fm and YouTube three at a time; MusicBrainz allows one a second, in order.
+  const quick = plan.filter((i) => i.kind !== 'artist');
+  let next = 0;
+  await Promise.all([
+    (async () => { for (const it of plan.filter((i) => i.kind === 'artist')) await one(it); })(),
+    ...Array.from({ length: 3 }, async () => { while (next < quick.length) await one(quick[next++]); }),
+  ]);
   await writeCache(env.DB, writes);
   return json({ results, pending });
 };

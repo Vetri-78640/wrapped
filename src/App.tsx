@@ -92,6 +92,7 @@ function Home() {
         const { report, media } = await buildYear(all, year, (p) => setProgress({ ...p, step: `${year} (${i + 1} of ${todo.length}): ${p.step}` }));
         setProgress({ step: `${year}: saving`, done: 0, total: 1 });
         await api.save(year, { report, media, plays: await pack(playsIn(all, year)) });
+        refresh(); // this year can be watched while the next ones are still building
       }
       setNote(`Done: ${todo.length === 1 ? `${todo[0]} is` : `${todo.length} years are`} ready.`);
       refresh();
