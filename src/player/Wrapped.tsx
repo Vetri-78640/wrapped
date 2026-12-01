@@ -747,12 +747,12 @@ function buildPages(r: WrappedReport): Page[] {
           <div className="flex flex-col gap-[min(2.6cqmin,1.43cqmax)] min-w-0">
             <motion.div className="flex h-[min(5cqmin,2.75cqmax)] border-[3px] overflow-hidden" style={{ borderColor: PAPER }}
               initial={{ opacity: 0, scaleX: 0.2 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.7, duration: 0.8, ease: EASE }}>
-              <div style={{ width: pct(ug.share), background: CYAN }} />
-              <div style={{ width: pct(1 - ug.share - ug.giants), background: 'rgba(244,237,225,0.25)' }} />
-              <div style={{ width: pct(ug.giants), background: MAGENTA }} />
+              <div style={{ flex: `${ug.share} 1 0`, background: CYAN }} />
+              <div style={{ flex: `${Math.max(0, 1 - ug.share - ug.giants)} 1 0`, background: 'rgba(244,237,225,0.25)' }} />
+              <div style={{ flex: `${ug.giants} 1 0`, background: MAGENTA }} />
             </motion.div>
             <Line delay={0.9} style={{ fontSize: S(3.6), color: THEME.ink.muted }}>
-              Small artists {pct(ug.share)}. Giants with 3 million or more listeners {pct(ug.giants)}.
+              Small artists {pct(ug.share)}. In between {pct(Math.max(0, 1 - ug.share - ug.giants))}. Giants with 3 million or more listeners {pct(ug.giants)}.
             </Line>
             <Line delay={1.1} style={{ fontSize: S(4.4) }}>{fmt(ug.smallArtists)} small artists made it into your year.</Line>
             {ug.champion && (
@@ -770,7 +770,7 @@ function buildPages(r: WrappedReport): Page[] {
   });
 
   if (ug && (ug.rarest || ug.loop)) add({
-    id: 'rare', theme: THEME.cyan, audio: (ug.loop ? J.exact(ug.loop) : J.artist(ug.rarest!.song))?.preview,
+    id: 'rare', theme: THEME.cyan, audio: (ug.rarest ? J.artist(ug.rarest.song) : J.exact(ug.loop!))?.preview,
     render: () => (
       <Frame theme={THEME.cyan} dots="20% 80%">
         <Caption bg={YELLOW}>You found them anyway</Caption>
@@ -958,7 +958,7 @@ function buildPages(r: WrappedReport): Page[] {
     // most played, and that song is the one shown, so what plays is what is named.
     // The shown song must also be one that can play, or the page would name one song and sound another.
     const others = m.songs.filter((x) => x !== top && x.preview && !J.heard(x));
-    const hero = top.preview && !J.heard(top) ? J.exact(top)! : others.length ? J.oneOf(others)! : J.exact(top)!;
+    const hero = top.preview && !J.heard(top) ? J.exact(top)! : J.fresh(others, m.artist) ?? J.exact(top)!;
     const swapped = hero !== top;
     // Lines come from the month's own numbers, picked by what stood out.
     const lines = [

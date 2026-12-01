@@ -415,7 +415,7 @@ function buildScenes(r: WrappedReport, playable: (s: WSong) => boolean): Scene[]
     const top = m.song!;
     // A month's top song that already had its moment gives way to the
     // month's next most played, and the card says which is playing.
-    const song = J.heard(top) ? J.oneOf(m.songs.filter((x) => x.title !== top.title || x.artist !== top.artist)) ?? J.exact(top)! : J.exact(top)!;
+    const song = J.heard(top) ? J.fresh(m.songs.filter((x) => x.title !== top.title || x.artist !== top.artist), m.artist) ?? J.exact(top)! : J.exact(top)!;
     const swapped = song !== top;
     const line = swapped ? `${top.title} ruled the month. Playing: ${song.title}, ${song.artist}.` : `Song of the month: ${top.title}, ${top.artist}.`;
     s.push({

@@ -173,20 +173,22 @@ export function buildWrapped(
 
   for (const p of plays) {
     const sk = songKeyOf(p);
+    // Exports carry no artwork: the cover found for the song stands in.
+    const art = p.album_art_url || track(p.title, p.artist)?.art || null;
     if (!songs.has(sk)) songs.set(sk, { plays: 0, arts: new Map(), title: p.title, artist: p.artist });
-    bump(songs, sk, p.album_art_url);
+    bump(songs, sk, art);
 
     const lead = p.artist.split(/\s*(?:,|&)\s*/)[0].trim();
     const ak = lead.toLowerCase();
     if (!artists.has(ak)) artists.set(ak, { plays: 0, arts: new Map(), name: lead, first: p.t });
-    bump(artists, ak, p.album_art_url);
+    bump(artists, ak, art);
 
     if (p.album) {
       // Per artist, so two different albums sharing a title stay apart;
       // soundtracks are merged back below.
       const bk = `${flat(p.album)}\u0000${ak}`;
       if (!albums.has(bk)) albums.set(bk, { plays: 0, arts: new Map(), name: p.album, leads: new Set(), lead, songs: new Map() });
-      bump(albums, bk, p.album_art_url);
+      bump(albums, bk, art);
       const al = albums.get(bk)!;
       al.leads.add(ak);
       al.songs.set(sk, (al.songs.get(sk) ?? 0) + 1);
@@ -632,8 +634,10 @@ export function buildWrapped(
       if (n >= GIANT_ARTIST) giantP += a.plays;
     }
     const small = (ak: string): WSmall => ({ name: artists.get(ak)!.name, listeners: lis(ak)!, plays: artists.get(ak)!.plays, art: topArt(artists.get(ak)), song: songOf(ak) });
-    const champK = rankedArtists.find((ak) => (lis(ak) ?? Infinity) < SMALL_ARTIST && artists.get(ak)!.plays >= 20);
-    const rareK = rankedArtists.filter((ak) => artists.get(ak)!.plays >= 10 && lis(ak) !== undefined && lis(ak)! > 0)
+    // A name like "Move (feat. X)" is a song title saved as an artist, not a small artist.
+    const real = (ak: string) => !/\b(feat|ft)\.|[()[\]]/i.test(artists.get(ak)!.name);
+    const champK = rankedArtists.find((ak) => real(ak) && (lis(ak) ?? Infinity) < SMALL_ARTIST && artists.get(ak)!.plays >= 20);
+    const rareK = rankedArtists.filter((ak) => real(ak) && artists.get(ak)!.plays >= 10 && lis(ak) !== undefined && lis(ak)! > 0)
       .sort((a, b) => lis(a)! - lis(b)!)[0];
     // The longest back-to-back repeat of a song by a small artist.
     let hidden: { sk: string; count: number; t: number } | null = null;

@@ -34,6 +34,13 @@ export function jukebox(r: WrappedReport, playable: (s: WSong) => boolean) {
     oneOf: (list: WSong[]) => take(least(list) ?? list[0] ?? null),
     /** Any song from the year. */
     any: () => take(least([...r.topSongs, ...r.pool])),
+    /** The first of these not heard yet, else one of the artist's unheard songs, else any unheard song. */
+    fresh: (list: WSong[], artist?: string | null) => {
+      const unheard = (l: WSong[]) => l.find((x) => playable(x) && count(x) === 0) ?? null;
+      const byArtist = artist ? r.pool.filter((p) => lead(p.artist) === lead(artist)) : [];
+      const pick = unheard(list) ?? unheard(byArtist) ?? unheard([...r.topSongs, ...r.pool]);
+      return pick ? take(pick) : null;
+    },
     /** Whether this song has already had its moment. */
     heard: (s: WSong) => count(s) > 0,
   };
