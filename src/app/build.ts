@@ -91,7 +91,7 @@ type Song = { title: string; artist: string };
  * iTunes has no clip for are then asked of Deezer through the server.
  */
 /** How many songs per year may be asked of iTunes (about 20 searches a minute are allowed); the rest go to Deezer. */
-const APPLE_TOP = { track: 25, video: 30 };
+const APPLE_TOP = { track: 120, video: 30 };
 
 async function resolveMedia(kind: 'track' | 'video', songs: Song[], step: string, onProgress: (p: Progress) => void): Promise<Map<string, unknown>> {
   const out = new Map<string, unknown>();

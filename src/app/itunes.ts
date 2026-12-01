@@ -11,9 +11,10 @@ const PARALLEL = 2;
 const GAP_MS = 450;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let pausedUntil = 0;
-// Apple allows only about 20 searches a minute per person. After a few refusals in a
-// row, stop asking for this visit: the other sources fill in, and nobody waits.
+// Apple allows only about 20 searches a minute per person. After repeated refusals,
+// stop asking for this visit: the other sources fill in, and nobody waits.
 let strikes = 0;
+let cooldowns = 0;
 let blocked = false;
 
 async function search(title: string, artist: string, entity: 'song' | 'musicVideo') {
@@ -24,8 +25,9 @@ async function search(title: string, artist: string, entity: 'song' | 'musicVide
     if (wait > 0) await sleep(wait);
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=${entity === 'song' ? 25 : 15}`);
     if (res.status === 429 || res.status === 403) {
-      if (++strikes >= 3) blocked = true;
-      pausedUntil = Math.max(pausedUntil, Date.now() + 3000 * (attempt + 1));
+      // Three refusals in a row: let Apple's minute run out once, then stop for good.
+      if (++strikes >= 3) { strikes = 0; if (++cooldowns >= 2) blocked = true; pausedUntil = Math.max(pausedUntil, Date.now() + 25_000); }
+      else pausedUntil = Math.max(pausedUntil, Date.now() + 3000);
       continue;
     }
     if (!res.ok) throw new Error(`iTunes ${res.status}`);
